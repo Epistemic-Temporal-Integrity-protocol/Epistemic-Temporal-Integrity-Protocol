@@ -1,0 +1,46 @@
+cff-version: 1.2.0
+message: "If you use ETIP, please cite it as below."
+title: "Epistemic Temporal Integrity Protocol (ETIP)"
+version: "1.4"
+date-released: "2026-12-02"
+authors:
+  - family-names: "Chen"
+    given-names: "Yiping"
+    orcid: "https://orcid.org/0009-0004-4085-6134"
+    affiliation: "Epistemic Center"
+type: "software"
+license: "Apache-2.0"
+repository: "https://github.com/Epistemic-Temporal-Integrity-protocol/E-TIP_published_v1"
+url: "https://epistemic.center/"
+abstract: >
+  ETIP is a lightweight, post-blockchain, append-only audit-log protocol that
+  makes it impossible to rewrite the past without leaving evidence. It composes
+  SHA-256 hash chaining, RFC 6962 Merkle batches, a signed tree head over those
+  batches, and receipts from independent timestamping witnesses. ETIP does not
+  use consensus, tokens, or a global ledger. It is designed for one purpose:
+  preserving the temporal integrity of records — proving a record existed, in
+  order, at a time, without disclosing the record itself.
+keywords:
+  - "tamper-evident audit log"
+  - "append-only log"
+  - "temporal integrity"
+  - "Merkle tree"
+  - "RFC 6962"
+  - "SHA-256"
+  - "Ed25519"
+  - "RFC 8785"
+  - "verifiable history"
+  - "ESG audit trail"
+  - "post-blockchain"
+preferred-citation:
+  type: "techreport"
+  authors:
+    - family-names: "Chen"
+      given-names: "Yiping"
+  title: "Epistemic Temporal Integrity Protocol (ETIP) v1.4: A Lightweight, Post-Blockchain, Append-Only Audit-Log Protocol for Verifiable Temporal Integrity"
+  institution: "Epistemic Center"
+  year: 2026
+  month: 12
+  version: "1.4"
+  doi: "10.5281/zenodo.24837760"
+  url: "https://epistemic.center/"
