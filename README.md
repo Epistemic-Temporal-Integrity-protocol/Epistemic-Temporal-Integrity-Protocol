@@ -3,7 +3,9 @@
 **Current specification version: v1.4.**
 
 **Main protocol is live at: <https://epistemic.center>**
+
 [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24837761.svg)](https://doi.org/10.5281/zenodo.24837761)
+
 This repository stores the deployed HTML and version backups.
 
 | Page | File | Role | Reader |
