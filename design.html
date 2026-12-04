@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="canonical" href="https://epistemic.center/design">
+<title>ETIP &mdash; Design &amp; Rationale: Why a Tamper-Evident Audit Log Beats Blockchain</title>
+<meta name="description" content="New to ETIP? Start here. Why a tamper-evident audit log is different from a blockchain, what it proves, what it does not prove, and why it costs almost nothing to run. Written for sustainability and audit readers &mdash; no cryptography background required.">
+<meta name="keywords" content="tamper-evident audit log, append-only log, record integrity protocol, temporal integrity, ESG audit trail, trusted timestamp alternative, Merkle tree audit trail, verifiable history, post-blockchain audit, SCITT-compatible profile">
+<meta name="author" content="Y. Chen">
+<meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="epistemic.center">
+<meta property="og:title" content="ETIP &mdash; Design &amp; Rationale">
+<meta property="og:description" content="Why a tamper-evident audit log is not a blockchain, what it proves, and what it does not. Written for sustainability and audit readers.">
+<meta property="og:url" content="https://epistemic.center/design">
+<meta property="og:locale" content="en_US">
+<meta property="og:image" content="https://epistemic.center/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="ETIP - Epistemic Temporal Integrity Protocol, design and rationale">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://epistemic.center/og-image.png">
+<meta name="twitter:title" content="ETIP &mdash; Design &amp; Rationale">
+<meta name="twitter:description" content="Why a tamper-evident audit log is not a blockchain, what it proves, and what it does not.">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/icon-192.png">
+<link rel="manifest" href="/site.webmanifest">
+<style>
+    :root { --bg:#fff; --text:#111; --muted:#444; --code-bg:#f6f8fa; --border:#ddd; --accent:#0052cc; --ok:#1a7f37; --bad:#b42318; }
+    @media (prefers-color-scheme:dark){:root{--bg:#121212;--text:#e0e0e0;--muted:#a0a0a0;--code-bg:#1e1e1e;--border:#333;--accent:#4c9aff;--ok:#3fb950;--bad:#f85149;}}
+    body { font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif; line-height:1.7; margin:0 auto; max-width:920px; padding:40px; color:var(--text); background:var(--bg); }
+    h1,h2,h3,h4 { line-height:1.3; }
+    p { margin:14px 0; }
+    nav.sitebar { display:flex; gap:18px; flex-wrap:wrap; margin-bottom:28px; border-bottom:1px solid var(--border); padding-bottom:14px; }
+    nav.sitebar a { color:var(--accent); text-decoration:none; font-weight:600; }
+    nav.sitebar a.active { border-bottom:2px solid var(--accent); }
+    code { font-family:ui-monospace,SFMono-Regular,Consolas,monospace; font-size:0.9em; background:var(--code-bg); padding:1px 5px; border-radius:4px; }
+    pre { background:var(--code-bg); padding:14px; overflow-x:auto; border-radius:6px; border:1px solid var(--border); margin:14px 0; }
+    pre code { background:none; padding:0; }
+    .panel { background:var(--code-bg); border:1px solid var(--border); border-radius:8px; padding:18px 20px; margin:20px 0; }
+    .tag { font-size:12px; font-weight:600; padding:2px 8px; border-radius:10px; background:var(--border); color:var(--muted); }
+    .ok { color:var(--ok); font-weight:600; } .bad { color:var(--bad); font-weight:600; }
+    .row { margin:10px 0; } .muted { color:var(--muted); font-size:0.92rem; }
+    table { border-collapse:collapse; width:100%; margin:18px 0; font-size:0.94rem; }
+    th,td { border:1px solid var(--border); padding:9px 11px; text-align:left; vertical-align:top; }
+    th { background:var(--code-bg); font-weight:600; }
+    figure.diagram { margin:26px 0; }
+    figure.diagram img { max-width:100%; height:auto; display:block; margin:0 auto; }
+    figure.diagram figcaption { margin-top:10px; font-size:0.86rem; color:var(--muted); text-align:center; line-height:1.5; }
+    figure.diagram.wide img { max-width:100%; }
+    .note { background:#f0f7ff; border:1px solid #b8daff; color:#1a365d; border-radius:6px; padding:14px 16px; font-size:0.92rem; margin:20px 0; }
+    @media (prefers-color-scheme:dark){ .note{background:#132338;border-color:#2c5282;color:#bee3f8;} }
+    .warn { background:#fff5f5; border:1px solid #feb2b2; color:#9b2c2c; border-radius:6px; padding:14px 16px; font-size:0.9rem; margin:20px 0; }
+    @media (prefers-color-scheme:dark){ .warn{background:#2d1a1a;border-color:#63171b;color:#feb2b2;} }
+    footer { margin-top:60px; padding-top:20px; border-top:1px solid var(--border); text-align:center; font-size:0.85rem; color:var(--muted); }
+    footer a { color:var(--accent); text-decoration:none; }
+</style>
+</head>
+<body>
+<nav class="sitebar" aria-label="Site navigation">
+  <a href="index.html">Specification</a>
+  <a href="design.html" class="active">Design &amp; Rationale</a>
+  <a href="whitepapers/why-temporal-integrity-in-an-age-of-compute-abundance.html">Whitepaper</a>
+  <a href="examples.html">Witness Examples</a>
+  <a href="verify.html">Verify</a>
+</nav>
+<h1 id="etip-epistemic-temporal-integrity-protocol">ETIP &mdash; Epistemic Temporal Integrity Protocol</h1>
+<div class="explainer-banner"><strong>This page explains the <em>why</em>.</strong> It describes <strong>specification v1.4</strong>. It is written for readers who want to understand why ETIP is designed the way it is &mdash; no cryptography background required. The normative, technical specification lives on the <a href="index.html">Specification page &rarr;</a>. Where this page and the specification differ, the specification governs.</div>
+<h2 id="1-what-etip-is-and-what-it-is-not">1. What ETIP is, and what it is not</h2>
+<p>ETIP exists to solve one stubborn problem: <strong>data can be quietly rewritten.</strong></p>
+<p>In ESG reporting, numbers do not simply exist &mdash; they evolve. A supplier estimate becomes measured data. An emission factor is corrected. A calculation is restated. What gets lost is not the latest value but the <em>history</em> of how that value came to be.</p>
+<p>The question a reader of a report should always be able to ask is:</p>
+<div class="panel"><em>&ldquo;What did you say before &mdash; and did you change it later?&rdquo;</em></div>
+<p>ETIP is designed so that this question always has an answer. It does not try to prove truth, judge correctness, or enforce honesty. It does something narrower, and more reliable:</p>
+<p><strong>It makes it impossible to rewrite the past without leaving evidence.</strong></p>
+
+<h3 id="what-etip-is-not">What ETIP is not</h3>
+<table>
+<thead><tr><th>Not this</th><th>Why not</th></tr></thead>
+<tbody>
+<tr><td>A blockchain</td><td>No consensus, no mining, no global coordination.</td></tr>
+<tr><td>A token or asset system</td><td>It has no market, no price and no units to hold.</td></tr>
+<tr><td>A truth validator</td><td>It proves a record existed and was not altered. It says nothing about whether the number is right.</td></tr>
+<tr><td>A replacement for audit</td><td>It is a tool an auditor uses, not an opinion an auditor gives.</td></tr>
+<tr><td>A liveness system</td><td>Nothing requires a machine to be running continuously for past evidence to remain valid.</td></tr>
+</tbody>
+</table>
+
+<h2 id="2-the-problem">2. The problem</h2>
+<p>Three failures recur in every organisation that reports on itself.</p>
+<p><strong>A number changes and nobody can reconstruct why.</strong> The supplier data was revised. The factor was updated to a newer vintage. The spreadsheet passed through four owners. The current value is visible; the path to it is gone.</p>
+<p><strong>Evidence ages out.</strong> A record that was true in March may be superseded by December. Both may be honest. Without a record of sequence, the reader cannot tell a correction from a rewrite.</p>
+<p><strong>Retro-fabrication is cheap.</strong> Anyone with write access to the system can produce a clean-looking history that never happened. There is no signal that distinguishes it from the real one.</p>
+
+<h3 id="why-existing-tooling-is-not-enough">Why existing tooling is not enough</h3>
+<p>Version control records what the tool saw. A database log records what the application chose to write. A backup captures a copy, not an order of events. None of them gives a third party a way to check your history <em>without trusting you</em>.</p>
+<p>A trusted timestamp solves part of this: it proves a single document existed at a moment. But a report is a population of records that change together, and a timestamp over one document says nothing about the set.</p>
+
+<h2 id="3-the-core-principle-proofs-not-evidence">3. The core principle: proofs, not evidence</h2>
+<p>Most audit systems move the evidence to a central place and ask you to trust the place. ETIP moves a <strong>proof</strong> instead, and keeps the evidence where it is.</p>
+<figure class="diagram wide"><img src="diagram-what-crosses-the-boundary.svg" alt="Diagram: private source evidence such as invoices, contracts, ESG records and database rows is reduced to a fingerprint, those fingerprints are combined into a single short summary, and only that summary and a signature cross the security boundary to an independent witness. The evidence itself never leaves the organisation." loading="lazy">
+<figcaption>The evidence stays inside the box. What crosses the line is a 32-byte number and a signature &mdash; enough to prove nothing changed, and not enough to read anything.</figcaption></figure>
+<p>Your invoices, contracts and database rows are reduced to a fingerprint. The fingerprints are combined into a single short summary. Only that summary &mdash; 32 bytes &mdash; and a signature leave the building. The evidence never does.</p>
+<div class="note"><strong>What this means in practice.</strong> A customer's name, a contract value, a personnel record: none of it is in what you publish. What you publish is a number that would change if any of it changed.</div>
+
+<h3 id="the-four-rules">The four rules</h3>
+<ol>
+<li><strong>Only the summary crosses the boundary.</strong> Evidence stays local.</li>
+<li><strong>Each record commits to the one before it.</strong> Removing or reordering anything breaks the sequence visibly.</li>
+<li><strong>Independent parties attest to what they saw.</strong> Not whether you were honest &mdash; only what existed when they looked.</li>
+<li><strong>Verification needs no permission.</strong> Anyone holding a proof can check it offline, without asking you, or us, or anyone else.</li>
+</ol>
+
+<h3 id="the-narrower-privacy-claim">The narrower privacy claim</h3>
+<p>ETIP claims something precise: <strong>the source evidence is not disclosed.</strong> It does not claim that the fact of an organisation keeping a log is invisible, and it does not claim that observing the rhythm of commitments reveals nothing.</p>
+<p>Those are real exposures, and the specification names them rather than leaving them for a critic to find:</p>
+<table>
+<thead><tr><th>What an observer can see</th><th>Why</th></tr></thead>
+<tbody>
+<tr><td>That an organisation maintains a log</td><td>Publishing at all reveals this.</td></tr>
+<tr><td>Roughly how busy it is</td><td>The rate of commitments bounds the number of records.</td></tr>
+<tr><td>When witnessing happened</td><td>Receipts carry an observed time.</td></tr>
+</tbody>
+</table>
+<p class="muted">The specification sets rules that limit each of these, and states plainly that a deployment which publishes nothing cannot claim the protections that come from being seen.</p>
+
+<h2 id="4-architecture">4. Architecture</h2>
+<p>The first thing to understand is that there is no ETIP server. There is nothing to sign up for and no company in the middle. Your history lives on your own machine, and the only thing that leaves it is a short summary that other parties independently confirm they saw. Everything below follows from that one shape.</p>
+<figure class="diagram wide"><img src="diagram-ecosystem.svg" alt="Diagram: an organisation's log sits on its own machine. Arrows fan out from it to six independent witnesses &mdash; a cloud service, an auditor's single-board computer, a scheduled CI job, a mobile phone, a solar-powered embedded board, and an RFC 3161 timestamp authority. Dashed boxes group optional layers: registries that merely list witnesses, and an anchor layer that observes the witnesses themselves. The verifier sits outside every box, because a receipt is checked offline." loading="lazy"><figcaption>The shape that matters: one log, many independent observers, and no box that anything depends on. Registries and the anchor are optional and sit outside the proof path. The verifier is outside all of it &mdash; a receipt is checked offline, so nothing here is a single point of failure.</figcaption></figure>
+<h3 id="41-the-four-roles">4.1 The four roles</h3>
+<table>
+<thead><tr><th>Role</th><th>What it does</th></tr></thead>
+<tbody>
+<tr><td><strong>Node</strong></td><td>Holds your records and builds your history. Runs on your own machine. Needs no network and no witness to work.</td></tr>
+<tr><td><strong>Witness</strong></td><td>An independent party that observes your summary and signs a receipt saying it saw it. This is where the time claim comes from.</td></tr>
+<tr><td><strong>Verifier</strong></td><td>Anyone holding a proof. Checks it offline. Never asks anyone's permission.</td></tr>
+<tr><td><strong>Anchor</strong> <span class="tag">optional</span></td><td>Observes the witnesses themselves, so that a witness cannot quietly change its own story.</td></tr>
+</tbody>
+</table>
+<p class="muted">These are roles, not products. A single implementation can play any of them depending on how it is configured.</p>
+
+<h3 id="42-checkpoints-and-summaries">4.2 Checkpoints and summaries</h3>
+<p>Work is gathered into <strong>batches</strong> &mdash; a day's worth of records, or a thousand of them, whichever comes first. Each batch is summarised into a short code. The batch summaries are then folded together so that each new one commits to every earlier one, forming a single running value: the <strong>tree head</strong>.</p>
+<div class="note"><strong>The important reframe.</strong> A checkpoint is an <em>observation</em> of that summary at a moment. It is not a link in the chain. If no checkpoint is produced, nothing is invalidated &mdash; you simply have a <strong>coverage gap</strong> for that period, and the assurance for that period is lower. A missing checkpoint is never a verification failure.</div>
+<p>This matters operationally: a quiet week with no activity produces no batch and no checkpoint, and that is correct. The protocol never manufactures activity to make a log look busy.</p>
+
+<h3 id="43-how-a-witness-is-described">4.3 How a witness is described, and why there is no ranking</h3>
+<p>A single "trust level" for witnesses is too coarse. Two witnesses can both be honest and still be worth very different amounts, because what makes a witness valuable is <strong>independence</strong>, not virtue. ETIP therefore describes a witness along three independent qualities.</p>
+<table>
+<thead><tr><th>Quality</th><th>Values</th><th>The question it answers</th></tr></thead>
+<tbody>
+<tr><td><strong>Independence</strong></td><td>self &middot; related &middot; unrelated</td><td>Who runs this witness relative to you? <em>self</em> = same administrative control; <em>related</em> = separate administration but a shared relationship; <em>unrelated</em> = no relationship at all.</td></tr>
+<tr><td><strong>Substrate</strong></td><td>cloud &middot; CI &middot; server &middot; single-board &middot; mobile &middot; embedded</td><td>What does it run on? This is a proxy for <em>failure domain</em>, not for trustworthiness.</td></tr>
+<tr><td><strong>Assurance weight</strong></td><td>observational &middot; institutional &middot; legally-timestamped</td><td>What is the receipt worth? <em>observational</em> = it saw the root; <em>institutional</em> = a party with professional standing; <em>legally-timestamped</em> = a qualified timestamp authority bound it to time.</td></tr>
+</tbody>
+</table>
+<p>For example: an auditor's single-board computer in another country is <code>unrelated &middot; single-board &middot; institutional</code>. A public archive is <code>unrelated &middot; cloud &middot; observational</code>. A qualified timestamp authority is <code>unrelated &middot; cloud &middot; legally-timestamped</code>. Each is legitimate for a different purpose. None is ranked above another.</p>
+<div class="warn"><strong>The one thing worth saying loudly.</strong> Two witnesses on the same cloud account, run by the same team, are roughly <em>one</em> witness. Counting them twice is the most common way an assurance claim becomes false.</div>
+
+<h3 id="44-how-much-a-claim-is-worth">4.4 How much a claim is worth</h3>
+<p>ETIP separates two questions that are easy to confuse.</p>
+<table>
+<thead><tr><th>Question</th><th>Who answers it</th></tr></thead>
+<tbody>
+<tr><td><em>What did we build?</em></td><td>You. This is a <strong>claim</strong> about scope &mdash; which parts you actually run.</td></tr>
+<tr><td><em>What can this evidence prove?</em></td><td>A verifier, from the evidence. This is a <strong>finding</strong>, not something you assert.</td></tr>
+</tbody>
+</table>
+<p>A deployment can honestly claim one thing and have a stranger find something narrower. Where they differ, <strong>the finding governs</strong> for any purpose that depends on evidence.</p>
+<p>What a stranger can establish, from the evidence alone:</p>
+<table>
+<thead><tr><th>They can establish</th><th>If</th><th>They still cannot claim</th></tr></thead>
+<tbody>
+<tr><td>Integrity and ordering</td><td>a log exists at all</td><td>Independent time assurance</td></tr>
+<tr><td>Retention and continuity</td><td>an organisation-controlled witness keeps a copy</td><td>Independence</td></tr>
+<tr><td>Existence at a time, bounded back-dating</td><td>two distinct trust domains, or an external anchor</td><td>Fork resistance to a fresh observer; completeness</td></tr>
+<tr><td>Auditor-attributed observation, offline evidence</td><td>a delegated witness and a declared handover</td><td>Truth, completeness, auditor diligence</td></tr>
+<tr><td>Strongest continuity and fork detection</td><td>an independent public witness</td><td>Anything above that it cannot claim</td></tr>
+</tbody>
+</table>
+<p class="muted">A claim is written as a short label, for example <code>Delegated &middot; pseudonymous &middot; hash-based &middot; 24h &middot; self-declared</code>. Each part says one thing: how much the world sees, which maths protects it, how often you commit, and how your identity is published.</p>
+<p><strong>What a label is not.</strong> It is not a certification, an accreditation, or an endorsement. It describes what the evidence supports, at the time it was evaluated, for a reader willing to do the same evaluation.</p>
+
+<h2 id="5-what-etip-guarantees">5. What ETIP guarantees &mdash; and what it does not</h2>
+<h3 id="51-what-it-proves">5.1 What it proves</h3>
+<table>
+<thead><tr><th>Guarantee</th><th>In plain terms</th></tr></thead>
+<tbody>
+<tr><td><strong>Append-only history</strong></td><td>Once written, a record cannot be removed or re-ordered without it being visible.</td></tr>
+<tr><td><strong>Tamper evidence</strong></td><td>Changing any past record changes its fingerprint, which changes the summary, which breaks every later link and invalidates the receipts that sealed it.</td></tr>
+<tr><td><strong>Back-dating resistance</strong></td><td>A record existed <strong>no later than</strong> the moment an independent party saw the summary it belongs to.</td></tr>
+<tr><td><strong>Deletion detection</strong></td><td>Deleting a record changes the batch summary. Deleting a whole batch breaks the link to the next one. Neither goes unnoticed.</td></tr>
+<tr><td><strong>Sequential ordering</strong></td><td>Your history has a definite order, and that order can be checked by a third party.</td></tr>
+</tbody>
+</table>
+
+<h3 id="52-what-it-does-not-prove">5.2 What it does not prove</h3>
+<p>This list is deliberately blunt. A protocol that hides its limits is not trustworthy; one that states them can be relied on for exactly what it does.</p>
+<table>
+<thead><tr><th>Not proven</th><th>Why not</th></tr></thead>
+<tbody>
+<tr><td><strong>Data correctness</strong></td><td>ETIP proves a record existed and was not altered. It never says the number is right.</td></tr>
+<tr><td><strong>Completeness</strong></td><td>A log can omit records. A summary cannot prove that it covers everything relevant.</td></tr>
+<tr><td><strong>Measurement accuracy</strong></td><td>The values inside an artifact may be wrong, imprecise, or estimated.</td></tr>
+<tr><td><strong>Truth</strong></td><td>ETIP is silent on whether any claim is true, false, or misleading.</td></tr>
+<tr><td><strong>Resistance to key theft</strong></td><td>If a signing key is stolen, an attacker can forge summaries for as long as that key is trusted. Short key lifetimes limit the damage; they do not remove it.</td></tr>
+<tr><td><strong>Permanent cryptographic strength</strong></td><td>Hashing and signatures age. The protocol is built to make aging visible and migratable, not to predict it.</td></tr>
+</tbody>
+</table>
+<div class="warn"><strong>The single most important non-claim.</strong> ETIP proves that a record was <em>committed</em>, never that all relevant records were. An organisation can leave out an inconvenient document, and the protocol will not notice. Anyone who tells you otherwise has misunderstood it.</div>
+
+<h2 id="6-three-kinds-of-time">6. Three kinds of time</h2>
+<p>Most disputes about "when" are really disputes about <em>who said so</em>. ETIP keeps three times separate, and never lets one stand in for another.</p>
+<table>
+<thead><tr><th>Kind of time</th><th>Who asserts it</th><th>What it establishes</th></tr></thead>
+<tbody>
+<tr><td><strong>Node time</strong></td><td>You, inside your own summary</td><td>When you say you made it. Nothing external. You control your own clock.</td></tr>
+<tr><td><strong>Witness-observed time</strong></td><td>An independent witness</td><td>When that party actually saw your summary. Not when the record was created &mdash; only when it was seen.</td></tr>
+<tr><td><strong>Trusted time</strong></td><td>An external qualified timestamp authority</td><td>A legally recognised binding to a point in time. Still not a claim that the data is true.</td></tr>
+</tbody>
+</table>
+<p><strong>The rule that matters.</strong> A witness that was offline on Monday and fetched Monday's summary on Tuesday must report <em>Tuesday</em>. The protocol never manufactures an earlier observation, and no implementation may present node time as though a third party had observed it.</p>
+<p class="muted">So the &ldquo;existed no later than&rdquo; guarantee comes from witness-observed time only. A summary carrying only your own timestamp supports no time claim at all.</p>
+
+<h2 id="7-what-it-costs">7. What it costs</h2>
+<p>The most common objection to any integrity system is operational cost. ETIP is built so that the answer is close to nothing, and the specification makes that a testable requirement rather than a marketing claim.</p>
+<table>
+<thead><tr><th>What you need</th><th>What you already have</th></tr></thead>
+<tbody>
+<tr><td>A fingerprint of each record</td><td>A hash built into every modern processor. Effectively free.</td></tr>
+<tr><td>A signature per checkpoint</td><td>One signature a day, not one per record. Takes microseconds.</td></tr>
+<tr><td>Proof that something existed at a time</td><td>A free public anchor service, or a timestamp authority you may already retain.</td></tr>
+<tr><td>An identity for your organisation</td><td>The TLS certificate your website already holds. No new key management.</td></tr>
+<tr><td>Somewhere to publish your summaries</td><td>A static file on a web server you already run.</td></tr>
+<tr><td>Storage for the history</td><td>The records themselves, in storage you already pay for.</td></tr>
+</tbody>
+</table>
+<div class="note"><strong>The order of magnitude.</strong> One signature is tens of microseconds. One network call to an anchor is dominated by the round trip, not by computation. A daily checkpoint over a modest log therefore uses <strong>far less energy than a single email</strong>, and none of it runs continuously.</div>
+<p><strong>What ETIP deliberately does not do</strong>, because each of these would break the cost claim:</p>
+<ul>
+<li>It does not write a heartbeat or padding record to make a log look active. Empty periods stay empty.</li>
+<li>It does not run a background gossip daemon holding connections open. Publication is a stable address, read on demand.</li>
+<li>It does not write to a blockchain per record. The anchor is per checkpoint, and the checkpoint is daily.</li>
+<li>It does not require a separate key-management service where an existing certificate would do.</li>
+</ul>
+<p class="muted">You can run a witness yourself, on hardware that costs less than a laptop, on a different power supply in a different country. That is what makes collusion expensive. Worked deployment examples &mdash; from a scheduled job to a solar-powered board &mdash; are on the <a href="examples.html">Witness Examples</a> page.</p>
+
+<h2 id="8-a-worked-example">8. A worked example</h2>
+<p>An organisation reports a quarterly emissions figure. In January the estimate is 200. In March it is revised to 173. In July it is restated to 178.</p>
+<table>
+<thead><tr><th>How the system is built</th><th>What a reader sees</th></tr></thead>
+<tbody>
+<tr><td>A conventional system</td><td>178. The earlier values are gone.</td></tr>
+<tr><td>A version-controlled system</td><td>178, with a file history showing 200 then 173 &mdash; if you trust the file history.</td></tr>
+<tr><td>An ETIP-oriented system</td><td>Each value was committed at the time it was current, and each was sealed by an independent observation that could not be created later.</td></tr>
+</tbody>
+</table>
+<p>The difference is not in the final number. It is in whether the <em>path</em> to that number can be checked by somebody who does not work for you.</p>
+<p><strong>What this example does not claim.</strong> It does not show that 178 is correct. It shows that the sequence 200 &rarr; 173 &rarr; 178 happened in that order, at those times, and was not invented in December.</p>
+
+<h2 id="9-where-it-applies">9. Where it applies</h2>
+<p>The same pattern fits any setting where a set of records changes over time and a third party needs to check the sequence.</p>
+<table>
+<thead><tr><th>Domain</th><th>What the pattern buys</th></tr></thead>
+<tbody>
+<tr><td><strong>ESG and sustainability reporting</strong></td><td>A defensible trail from reported figure back to source evidence, without publishing the evidence.</td></tr>
+<tr><td><strong>Serialised inventory</strong> (credit certificates and similar)</td><td>One-issue, no silent duplication, no re-retirement &mdash; the physical claim itself is still somebody else's to prove.</td></tr>
+<tr><td><strong>AI and model data provenance</strong></td><td>Which data existed when a model was trained, provable without exposing the data.</td></tr>
+<tr><td><strong>Any regulated record keeping</strong></td><td>Sequence and integrity that survives a change of system, vendor, or team.</td></tr>
+</tbody>
+</table>
+<p class="muted">In every case the honest limit is the same: ETIP proves the record existed and was not rewritten. It does not prove the record is true.</p>
+
+<h2 id="10-limitations-and-open-problems">10. Limitations and open problems</h2>
+<p>The protocol has real weaknesses, and they are stated here rather than left for a reviewer to find. Each one says what is settled and what is still hard.</p>
+<table>
+<thead><tr><th>Area</th><th>What is settled</th><th>What is still hard</th></tr></thead>
+<tbody>
+<tr><td><strong>Completeness</strong></td><td>Explicitly a non-goal, stated up front.</td><td>Nothing to settle &mdash; a summary cannot prove its own population. This is a permanent limit, not a defect.</td></tr>
+<tr><td><strong>Metadata leakage</strong></td><td>The channels are enumerated and minimisation rules are specified.</td><td>Measuring the residual timing and size exposure in a live deployment.</td></tr>
+<tr><td><strong>Legal timestamp</strong></td><td>Composition with an external timestamp authority is specified.</td><td>The legal weight still comes from the authority, never from ETIP.</td></tr>
+<tr><td><strong>Key management</strong></td><td>Tiered guidance exists for individuals and small operators.</td><td>Guidance cannot make a one-person operation as resilient as an enterprise with a hardware module. The structural fix is threshold custody or a second operator.</td></tr>
+<tr><td><strong>Cryptographic agility</strong></td><td>Algorithm changes are a declared, in-band event.</td><td>Whether a fifteen-year-old checkpoint still verifies after two real algorithm changes has not been demonstrated on a live system.</td></tr>
+<tr><td><strong>Governance</strong></td><td>There is deliberately no governing body, no accreditation and no registry of record.</td><td>Somebody still has to operate a witness, and somebody has to pay for it. That is a commercial question, not a protocol one.</td></tr>
+</tbody>
+</table>
+<div class="note"><strong>Why governance is listed as a limitation rather than solved.</strong> A protocol can specify how evidence is checked. It cannot make an organisation keep running a witness for a decade. That commitment is operational, and pretending a standard could supply it would be the kind of overclaim this design avoids.</div>
+
+<h2 id="11-decisions-and-trade-offs">11. Decisions and trade-offs</h2>
+<p>Every architectural choice here had an alternative. These are the ones that were decided, and why.</p>
+<table>
+<thead><tr><th>Decision</th><th>What was chosen</th><th>Why</th></tr></thead>
+<tbody>
+<tr><td><strong>The summary format</strong></td><td>An established public standard for combining hashes, rather than a bespoke one.</td><td>No invented cryptography, and tooling that already exists can check it.</td></tr>
+<tr><td><strong>Witness interface</strong></td><td>A small self-contained interface of our own.</td><td>A self-contained receipt means a small organisation can begin witnessing on the day it adopts the protocol, with no external service required.</td></tr>
+<tr><td><strong>Key identity</strong></td><td>The organisation's existing web certificate.</td><td>No new keys to manage, no new authority to trust.</td></tr>
+<tr><td><strong>Default anchor</strong></td><td>A free public anchoring service.</td><td>No account, no fee, and no operator whose disappearance would matter.</td></tr>
+<tr><td><strong>Conformance</strong></td><td>Derived by a verifier from evidence, not declared by the operator.</td><td>Nobody should have to trust marketing to know what a proof is worth.</td></tr>
+<tr><td><strong>Registries</strong></td><td>A publication convention, never an authority.</td><td>Discovery is useful; a governing body would be a new single point of failure.</td></tr>
+<tr><td><strong>Anchors</strong></td><td>Optional, and never part of verification.</td><td>A receipt is valid or invalid on its own. Nothing should depend on a service staying up.</td></tr>
+</tbody>
+</table>
+
+<h2 id="12-glossary">12. Glossary</h2>
+<p>Plain-language meanings for the few technical terms this page cannot avoid. The authoritative definitions are in the specification; this table exists only to help a reader move between the two.</p>
+<table>
+<thead><tr><th>Term</th><th>What it means here</th></tr></thead>
+<tbody>
+<tr><td><strong>Fingerprint</strong></td><td>A short code computed from a record. Change the record and the code changes. It reveals nothing about the content.</td></tr>
+<tr><td><strong>Batch</strong></td><td>A group of records gathered together &mdash; a day's worth, or a thousand.</td></tr>
+<tr><td><strong>Batch summary</strong></td><td>A single short code that stands for every record in a batch.</td></tr>
+<tr><td><strong>Tree head</strong></td><td>The running value that stands for the whole history so far, formed by folding batch summaries together.</td></tr>
+<tr><td><strong>Checkpoint</strong></td><td>A signed statement that the tree head had a particular value at a particular moment. An observation, not a link in a chain.</td></tr>
+<tr><td><strong>Witness</strong></td><td>An independent party that sees your tree head and signs a receipt confirming it did.</td></tr>
+<tr><td><strong>Receipt</strong></td><td>The witness's signed confirmation. Self-contained: anyone can check it offline, years later.</td></tr>
+<tr><td><strong>Anchor</strong></td><td>An optional external party that records the state of the witness population itself.</td></tr>
+<tr><td><strong>Proof of inclusion</strong></td><td>A short proof that one record belongs to a summary, without revealing the other records.</td></tr>
+<tr><td><strong>Coverage gap</strong></td><td>A period with no checkpoint. It lowers the assurance for that period. It never invalidates anything.</td></tr>
+</tbody>
+</table>
+
+<h2 id="13-mandatory-non-claims">13. Mandatory non-claims</h2>
+<p>ETIP <strong>must not</strong> be described as any of the following. This is not modesty; it is part of the specification, because an overclaim in one deployment damages every other one.</p>
+<ul>
+<li>A proof that data is <strong>true</strong>, accurate, complete, or compliant.</li>
+<li>A <strong>legal</strong> timestamp, or a substitute for a qualified timestamp authority.</li>
+<li>A <strong>certification</strong>, accreditation, or endorsement of any organisation.</li>
+<li>A statement that a log is <strong>complete</strong> &mdash; that all relevant records were disclosed.</li>
+<li>Protection against <strong>key compromise</strong> within the period that key is trusted.</li>
+<li>A <strong>guarantee of permanence</strong> for the underlying cryptography.</li>
+<li>A <strong>replacement</strong> for measurement, attestation, or an audit opinion.</li>
+</ul>
+<p class="muted">A conformance label describes what a body of evidence supports. It is not a certification, and it is not an endorsement of the organisation that produced it.</p>
+
+<h2 id="14-call-for-design-review">14. Call for design review</h2>
+<p>This is a draft specification, released for review. It is not a standard, and nothing here should be adopted on the strength of it being published.</p>
+<p>The review that would help most is adversarial. Specifically:</p>
+<ul>
+<li><strong>Find a false claim.</strong> Anywhere this document or the specification asserts a guarantee that the construction does not deliver.</li>
+<li><strong>Break the sequence.</strong> Show a way to remove, reorder or back-date a record that the protocol does not detect.</li>
+<li><strong>Attack the time claim.</strong> Show how a party could make a record appear to have existed earlier than it did.</li>
+<li><strong>Disagree with a decision.</strong> The trade-offs in section 11 were chosen deliberately, and each has a defensible alternative.</li>
+<li><strong>Find an overclaim in the plain-language pages.</strong> A sentence that a non-specialist would read as more than the protocol delivers is a defect of the same severity as a bug.</li>
+</ul>
+<p>Corrections are recorded in the <a href="index.html#changelog">changelog</a> on the specification page.</p>
+
+<h2 id="15-conflict-register">15. Conflict register</h2>
+<p>Questions that arose while the protocol was designed, what was decided, and where the answer lives. Where a decision is marked resolved, the specification is the authority.</p>
+<table>
+<thead><tr><th>Question</th><th>Resolution</th><th>Status</th></tr></thead>
+<tbody>
+<tr><td>Own the full stack, or build on an existing transparency standard?</td><td>A self-contained witness interface and receipt, interoperable with an external transparency service where one is available, but never dependent on it.</td><td>Resolved</td></tr>
+<tr><td>Is this a new cryptographic construction?</td><td>No. It composes established hashing, signatures and tree construction. No new cryptography is invented.</td><td>Resolved</td></tr>
+<tr><td>What is the privacy claim, exactly?</td><td>Source evidence is not disclosed. The fact that a log exists, and roughly how busy it is, may be observable. That exposure is disclosed, not hidden.</td><td>Resolved</td></tr>
+<tr><td>How is time claimed?</td><td>Only from witness-observed time. Node time supports no temporal claim.</td><td>Resolved</td></tr>
+<tr><td>Left-balanced tree, or some other padding scheme?</td><td>Left-balanced with no padding leaves, matching the established public construction.</td><td>Resolved</td></tr>
+<tr><td>Can completeness be proven?</td><td>No. It is a stated non-goal, because a summary cannot reveal its own population.</td><td>Resolved</td></tr>
+<tr><td>Protocol and company: same thing?</td><td>The protocol is open and self-hostable. A company sells management, conformance and support. The two are separate.</td><td>Resolved</td></tr>
+<tr><td>What is a receipt?</td><td>A self-contained, offline-verifiable signed object. It does not require contacting anyone.</td><td>Resolved</td></tr>
+<tr><td>How is a witness described?</td><td>Along three independent qualities &mdash; independence, substrate, assurance weight. Not one ranking.</td><td>Resolved</td></tr>
+<tr><td>How is conformance determined?</td><td>Derived by a verifier from evidence. A declaration is a claim about scope, not a finding.</td><td>Resolved</td></tr>
+<tr><td>Is there a central registry?</td><td>No. A registry is a publication convention, never an authority. Nothing verifies against one.</td><td>Resolved</td></tr>
+<tr><td>Is an anchor required?</td><td>No. It is optional, and never participates in receipt verification.</td><td>Resolved</td></tr>
+<tr><td>Who operates a witness, and who pays for it?</td><td>Commercial and operational, not a protocol question. Guidance exists; no standard can supply the commitment.</td><td>Open</td></tr>
+<tr><td>Does an independent implementation exist?</td><td>Not yet. One design exists; none has been built independently from the specification.</td><td>Open</td></tr>
+</tbody>
+</table>
+
+<footer>
+  <p>&copy; 2026 Y. Chen. Licensed under the <a href="https://www.apache.org/licenses/LICENSE-2.0">Apache License, Version 2.0</a>.</p>
+  <p>Epistemic Temporal Integrity Protocol &middot; <a href="index.html">Specification</a> &middot; <a href="design.html">Design &amp; Rationale</a> &middot; <a href="whitepapers/why-temporal-integrity-in-an-age-of-compute-abundance.html">Whitepaper</a> &middot; <a href="examples.html">Witness Examples</a> &middot; <a href="verify.html">Verify</a></p>
+  <p class="muted">This page is non-normative. Where it conflicts with the specification, the specification governs.</p>
+</footer>
+</body>
+</html>

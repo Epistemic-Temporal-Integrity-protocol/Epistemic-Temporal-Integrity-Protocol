@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="canonical" href="https://epistemic.center/verify">
+<title>ETIP Verifier — In-Browser SHA-256 / Canonical JSON Fingerprint Checker (POC)</title>
+<meta name="description" content="A zero-dependency, in-browser verifier for ETIP fingerprints: drop a file to compute its SHA-256, or drop JSON to compute the RFC 8785 canonical (JCS) fingerprint. Includes CLI instructions to reproduce the exact hash offline on your own machine. Proves reproducibility, not truth.">
+<meta name="keywords" content="SHA-256 verifier, JCS fingerprint, RFC 8785 canonical JSON, in-browser hash, tamper-evident verification, ETIP verifier, sha256sum, offline hash check">
+<meta name="author" content="Y. Chen">
+<meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="epistemic.center">
+<meta property="og:title" content="ETIP Verifier (POC)">
+<meta property="og:description" content="In-browser SHA-256 and canonical-JSON (RFC 8785) fingerprint checker — reproduce an ETIP fingerprint with no server, no upload, no external script.">
+<meta property="og:url" content="https://epistemic.center/verify">
+<meta property="og:locale" content="en_US">
+<meta property="og:image" content="https://epistemic.center/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="ETIP - Epistemic Temporal Integrity Protocol v1.4, a tamper-evident audit-log protocol">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://epistemic.center/og-image.png">
+<meta name="twitter:title" content="ETIP Verifier (POC)">
+<meta name="twitter:description" content="In-browser SHA-256 and canonical-JSON fingerprint checker for ETIP records.">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "WebApplication",
+  "name": "ETIP Verifier (POC)",
+  "description": "A zero-dependency, in-browser tool that computes SHA-256 over raw bytes and RFC 8785 canonical JSON, and reproduces the ETIP test vector. Proves reproducibility, not truth.",
+  "url": "https://epistemic.center/verify",
+  "applicationCategory": "SecurityApplication",
+  "operatingSystem": "Any (web browser)",
+  "inLanguage": "en",
+  "isPartOf": { "@type": "WebSite", "url": "https://epistemic.center/", "name": "epistemic.center" },
+  "author": { "@type": "Person", "name": "Y. Chen", "url": "https://www.linkedin.com/in/yipingchensg/" }
+}
+</script>
+<style>
+    :root { --bg:#fff; --text:#111; --muted:#444; --code-bg:#f6f8fa; --border:#ddd; --accent:#0052cc; --ok:#1a7f37; --bad:#b42318; }
+    @media (prefers-color-scheme:dark){:root{--bg:#121212;--text:#e0e0e0;--muted:#a0a0a0;--code-bg:#1e1e1e;--border:#333;--accent:#4c9aff;--ok:#3fb950;--bad:#f85149;}}
+    body { font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif; line-height:1.7; margin:0 auto; max-width:920px; padding:40px; color:var(--text); background:var(--bg); }
+    h1,h2,h3 { line-height:1.3; } p { margin:14px 0; }
+    nav.sitebar { display:flex; gap:18px; flex-wrap:wrap; margin-bottom:28px; border-bottom:1px solid var(--border); padding-bottom:14px; }
+    nav.sitebar a { color:var(--accent); text-decoration:none; font-weight:600; }
+    nav.sitebar a.active { border-bottom:2px solid var(--accent); }
+    code { font-family:ui-monospace,SFMono-Regular,Consolas,monospace; font-size:0.9em; background:var(--code-bg); padding:1px 5px; border-radius:4px; }
+    pre { background:var(--code-bg); padding:14px; overflow-x:auto; border-radius:6px; border:1px solid var(--border); margin:14px 0; }
+    pre code { background:none; padding:0; }
+    .panel { background:var(--code-bg); border:1px solid var(--border); border-radius:8px; padding:18px 20px; margin:20px 0; }
+    .drop { border:2px dashed var(--border); border-radius:10px; padding:28px; text-align:center; cursor:pointer; transition:border-color .15s, background .15s; }
+    .drop.hover { border-color:var(--accent); background:rgba(76,154,255,.08); }
+    .drop strong { color:var(--accent); }
+    .hashout { font-family:ui-monospace,SFMono-Regular,Consolas,monospace; word-break:break-all; background:var(--bg); border:1px solid var(--border); border-radius:6px; padding:12px; margin-top:12px; }
+    .tag { font-size:12px; font-weight:600; padding:2px 8px; border-radius:10px; background:var(--border); color:var(--muted); }
+    .ok { color:var(--ok); font-weight:600; } .bad { color:var(--bad); font-weight:600; }
+    .row { margin:10px 0; } .muted { color:var(--muted); font-size:0.92rem; }
+    button { font:inherit; padding:8px 16px; border-radius:6px; border:1px solid var(--accent); background:transparent; color:var(--accent); cursor:pointer; font-weight:600; }
+    button:hover { background:rgba(76,154,255,.1); }
+    footer { margin-top:60px; padding-top:20px; border-top:1px solid var(--border); text-align:center; font-size:0.85rem; color:var(--muted); }
+    footer a { color:var(--accent); text-decoration:none; }
+    .warn { background:#fff5f5; border:1px solid #feb2b2; color:#9b2c2c; border-radius:6px; padding:14px 16px; font-size:0.9rem; }
+    @media (prefers-color-scheme:dark){ .warn{background:#2d1a1a;border-color:#63171b;color:#feb2b2;} }
+</style>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/icon-192.png">
+<link rel="manifest" href="/site.webmanifest">
+</head>
+
+<body>
+<nav class="sitebar" aria-label="Site navigation">
+  <a href="index.html">Specification</a>
+  <a href="design.html">Design &amp; Rationale</a>
+  <a href="whitepapers/why-temporal-integrity-in-an-age-of-compute-abundance.html">Whitepaper</a>
+  <a href="examples.html">Witness Examples</a>
+  <a href="verify.html" class="active">Verify</a>
+</nav>
+
+<h1>ETIP Verifier <span class="tag">POC</span></h1>
+<p>This page recomputes an ETIP fingerprint <strong>entirely in your browser</strong> — no server, no upload, no external scripts. Drop a file below to get the exact SHA-256 that your own laptop, a Mac, or a Linux box would produce with the commands shown further down. If your machine and this page show the <em>same number</em>, you have independently reproduced an ETIP fingerprint.</p>
+<p class="muted">Everything runs locally using your browser's built-in Web Crypto (<code>crypto.subtle</code>). Your file never leaves your device.</p>
+
+<div class="panel">
+  <h2 style="margin-top:0">1 · Raw file fingerprint (SHA-256)</h2>
+  <p class="muted">For any file (PDF, photo, CSV…). ETIP treats non-JSON artifacts as <strong>raw bytes</strong>, so this is plain <code>SHA-256(file bytes)</code> — identical to <code>sha256sum</code>.</p>
+  <div id="dropRaw" class="drop">Drop a file here, or <strong>click to choose</strong><br><span class="muted">any file type</span></div>
+  <input id="fileRaw" type="file" style="display:none">
+  <div id="outRaw" class="row" aria-live="polite"></div>
+</div>
+
+<div class="panel">
+  <h2 style="margin-top:0">2 · JSON artifact fingerprint (ETIP JCS)</h2>
+  <p class="muted">For a <code>.json</code> file. ETIP hashes the <strong>JCS-canonicalized</strong> form (RFC 8785: keys sorted, no insignificant whitespace), <em>not</em> the raw file bytes. So this number will generally differ from <code>sha256sum file.json</code> — that difference is the whole point.</p>
+  <div id="dropJson" class="drop">Drop a <code>.json</code> file here, or <strong>click to choose</strong></div>
+  <input id="fileJson" type="file" accept=".json,application/json" style="display:none">
+  <div id="outJson" class="row" aria-live="polite"></div>
+</div>
+
+<div class="panel">
+  <h2 style="margin-top:0">3 · Self-test — is this page's math correct?</h2>
+  <p class="muted">Runs the published ETIP test vector (commit record → <code>record_fp</code>) through the same code path this page uses. It must print <code>dc33c156…14addf</code>.</p>
+  <button id="selftest">Run self-test</button>
+  <div id="outSelf" class="row" aria-live="polite"></div>
+</div>
+
+<hr>
+
+<h2>Reproduce the number on your own machine</h2>
+<p>ETIP uses standard, dependency-free tooling. The commands below produce exactly the hash this page shows.</p>
+
+<h3>Raw file SHA-256 (mode 1)</h3>
+<p><strong>Linux</strong></p>
+<pre><code>sha256sum yourfile.pdf</code></pre>
+<p><strong>macOS</strong></p>
+<pre><code>shasum -a 256 yourfile.pdf</code></pre>
+<p><strong>Windows (Command Prompt / PowerShell)</strong></p>
+<pre><code>certutil -hashfile yourfile.pdf SHA256</code></pre>
+<p class="muted">Note: some tools print an asterisk or a leading path; compare only the 64-hex-character digest. Uppercase or spaces are cosmetic — the hex must match.</p>
+
+<h3>JSON / JCS fingerprint (mode 2)</h3>
+<p>You must canonicalize first (sorted keys, no whitespace), then hash the UTF-8 bytes — the same operation this page performs.</p>
+<p><strong>Python 3 (no installs)</strong> — save as <code>etip_fp.py</code> and run <code>python etip_fp.py certificate.json</code>:</p>
+<pre><code>import sys, json, hashlib
+obj = json.load(open(sys.argv[1], encoding="utf-8"))
+jcs = json.dumps(obj, ensure_ascii=False, separators=(",", ":"), sort_keys=True)
+print(hashlib.sha256(jcs.encode("utf-8")).hexdigest())</code></pre>
+<p><strong>Node.js (no installs)</strong> — save as <code>etip_fp.js</code> and run <code>node etip_fp.js certificate.json</code>:</p>
+<pre><code>const fs = require("fs"), crypto = require("crypto");
+const obj = JSON.parse(fs.readFileSync(process.argv[2], "utf8"));
+const canon = (v) => Array.isArray(v)
+  ? "[" + v.map(canon).join(",") + "]"
+  : (v && typeof v === "object")
+    ? "{" + Object.keys(v).sort().map(k => JSON.stringify(k) + ":" + canon(v[k])).join(",") + "}"
+    : JSON.stringify(v);
+console.log(crypto.createHash("sha256").update(Buffer.from(canon(obj), "utf8")).digest("hex"));</code></pre>
+<p class="muted">Caveats for strict RFC 8785: numbers must be serialized in ECMAScript form and strings must escape control characters per JCS. The snippets above are correct for typical certificate JSON (strings, integers, booleans, null, nested objects/arrays) and match this page for the same inputs.</p>
+
+<div class="warn"><strong>What this proves — and what it does not.</strong> Matching numbers prove that the <em>same bytes</em> produced the <em>same fingerprint</em> on two independent systems: the fingerprint is reproducible and the content was not altered in transit. It does <strong>not</strong> prove the content is true, complete, or compliant — see ETIP's mandatory non-claims. This is a <strong>proof-of-concept</strong> verifier, not a production tool.</div>
+
+<footer>
+  <p>&copy; 2026 Y. Chen. Licensed under the <a href="https://www.apache.org/licenses/LICENSE-2.0">Apache License, Version 2.0</a>.</p>
+  <p>Epistemic Temporal Integrity Protocol &middot; <a href="index.html">Specification</a> &middot; <a href="design.html">Design &amp; Rationale</a> &middot; <a href="whitepapers/why-temporal-integrity-in-an-age-of-compute-abundance.html">Whitepaper</a> &middot; <a href="examples.html">Witness Examples</a> &middot; <a href="verify.html">Verify</a></p>
+</footer>
+
+<script>
+(function () {
+  "use strict";
+
+  // --- SHA-256 of raw bytes -> lowercase hex (Web Crypto, native) ---
+  async function sha256Hex(bytes) {
+    const buf = await crypto.subtle.digest("SHA-256", bytes);
+    return [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, "0")).join("");
+  }
+
+  // --- RFC 8785 (JCS) canonicalization for the JSON subset we need ---
+  // Keys sorted by UTF-16 code units; no whitespace; strings/numbers via JSON.stringify
+  // (which already emits ECMAScript-compliant number formatting); recurse objects/arrays.
+  function jcs(value) {
+    if (value === null) return "null";
+    const t = typeof value;
+    if (t === "boolean") return value ? "true" : "false";
+    if (t === "number") {
+      if (!isFinite(value)) throw new Error("JCS: non-finite number");
+      return JSON.stringify(value); // ES number serialization
+    }
+    if (t === "string") return JSON.stringify(value);
+    if (Array.isArray(value)) {
+      return "[" + value.map(jcs).join(",") + "]";
+    }
+    if (t === "object") {
+      const keys = Object.keys(value).sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));
+      return "{" + keys.map(k => JSON.stringify(k) + ":" + jcs(value[k])).join(",") + "}";
+    }
+    throw new Error("JCS: unsupported type " + t);
+  }
+
+  const $ = id => document.getElementById(id);
+
+  function show(el, html) { el.innerHTML = html; }
+
+  // --- Mode 1: raw file ---
+  async function handleRaw(file) {
+    const out = $("outRaw");
+    show(out, '<p class="muted">Hashing…</p>');
+    try {
+      const bytes = new Uint8Array(await file.arrayBuffer());
+      const hex = await sha256Hex(bytes);
+      show(out,
+        '<p><strong>File:</strong> ' + escapeHtml(file.name) + ' (' + bytes.length + ' bytes)</p>' +
+        '<p><strong>SHA-256 (raw bytes):</strong></p>' +
+        '<div class="hashout">' + hex + '</div>' +
+        '<p class="muted">Compare with <code>sha256sum "' + escapeHtml(file.name) + '"</code>, <code>shasum -a 256</code>, or <code>certutil -hashfile … SHA256</code>.</p>');
+    } catch (e) {
+      show(out, '<p class="bad">Error: ' + escapeHtml(String(e)) + '</p>');
+    }
+  }
+
+  // --- Mode 2: JSON / JCS ---
+  async function handleJson(file) {
+    const out = $("outJson");
+    show(out, '<p class="muted">Canonicalizing…</p>');
+    try {
+      const text = await file.text();
+      let obj;
+      try { obj = JSON.parse(text); }
+      catch (pe) { show(out, '<p class="bad">Not valid JSON: ' + escapeHtml(String(pe)) + '</p>'); return; }
+      const canon = jcs(obj);
+      const rawHex = await sha256Hex(new TextEncoder().encode(text));
+      const jcsHex = await sha256Hex(new TextEncoder().encode(canon));
+      show(out,
+        '<p><strong>File:</strong> ' + escapeHtml(file.name) + '</p>' +
+        '<p><strong>Raw-bytes SHA-256</strong> (NOT the ETIP fingerprint):</p>' +
+        '<div class="hashout">' + rawHex + '</div>' +
+        '<p><strong>ETIP / JCS fingerprint</strong> (canonicalized, ' + canon.length + ' chars):</p>' +
+        '<div class="hashout">' + jcsHex + '</div>' +
+        '<p class="muted">The ETIP fingerprint is the <em>second</em> value. Reproduce it with the Python/Node snippet above.</p>' +
+        '<details><summary class="muted">Show canonical form</summary><div class="hashout">' + escapeHtml(canon) + '</div></details>');
+    } catch (e) {
+      show(out, '<p class="bad">Error: ' + escapeHtml(String(e)) + '</p>');
+    }
+  }
+
+  function escapeHtml(s) {
+    return s.replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  }
+
+  // --- Wire drop zones ---
+  function wireDrop(dropId, inputId, handler) {
+    const drop = $(dropId), input = $(inputId);
+    drop.addEventListener("click", () => input.click());
+    input.addEventListener("change", () => { if (input.files[0]) handler(input.files[0]); });
+    ["dragenter", "dragover"].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.add("hover"); }));
+    ["dragleave", "drop"].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.remove("hover"); }));
+    drop.addEventListener("drop", e => {
+      const f = e.dataTransfer.files && e.dataTransfer.files[0];
+      if (f) handler(f);
+    });
+  }
+  wireDrop("dropRaw", "fileRaw", handleRaw);
+  wireDrop("dropJson", "fileJson", handleJson);
+
+  // --- Self-test: the published A.2 ETIP test vector ---
+  const A2 = {
+    artifact_fp: "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad",
+    log_id: "urn:etip:test:log-001",
+    meta: { content_type: "text/plain", external_ref: "doc-001" },
+    prev_record_fp: null,
+    record_fp_alg: "sha-256",
+    seq: 1,
+    spec: "ETIP-1.4",
+    type: "commit"
+  };
+  const A2_EXPECTED = "fb9f56abd8f904f899198d42e0551f4e229a2dbf432fd6ed5e10dd479daf9c8e";
+
+  $("selftest").addEventListener("click", async () => {
+    const out = $("outSelf");
+    try {
+      const canon = jcs(A2);
+      const got = await sha256Hex(new TextEncoder().encode(canon));
+      const pass = got === A2_EXPECTED;
+      show(out,
+        '<p>Canonical bytes: <code>' + escapeHtml(canon) + '</code></p>' +
+        '<p>Computed <code>record_fp</code>:</p><div class="hashout">' + got + '</div>' +
+        '<p>Expected:</p><div class="hashout">' + A2_EXPECTED + '</div>' +
+        '<p class="' + (pass ? "ok" : "bad") + '">' + (pass ? "PASS — this page reproduces the published ETIP vector." : "FAIL — the page's math does not match the spec vector.") + '</p>');
+    } catch (e) {
+      show(out, '<p class="bad">Error: ' + escapeHtml(String(e)) + '</p>');
+    }
+  });
+})();
+</script>
+</body>
+</html>
+

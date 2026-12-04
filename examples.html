@@ -1,0 +1,736 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="canonical" href="https://epistemic.center/examples">
+<title>ETIP Witness Examples — How to Run a Witness</title>
+<meta name="description" content="Practical, non-normative ways to run an ETIP witness: a GitHub Actions job, a Cloudflare Worker, a VPS, an Android phone running Termux, a Raspberry Pi, or an ESP32-class device. Includes the Solar Witness demonstrator and honest notes on what each option does and does not give you.">
+<meta name="keywords" content="ETIP witness, how to run a witness, GitHub Actions witness, Cloudflare Worker witness, Termux witness, Raspberry Pi transparency log, ESP32 witness, solar powered witness, independent witness">
+<meta name="author" content="Y. Chen">
+<meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="epistemic.center">
+<meta property="og:title" content="ETIP Witness Examples">
+<meta property="og:description" content="Ways to run an ETIP witness, from a GitHub Action to a solar-powered board — with honest notes on what each choice actually buys you.">
+<meta property="og:url" content="https://epistemic.center/examples">
+<meta property="og:locale" content="en_US">
+<meta property="og:image" content="https://epistemic.center/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="ETIP - Epistemic Temporal Integrity Protocol, witness deployment examples">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://epistemic.center/og-image.png">
+<meta name="twitter:title" content="ETIP Witness Examples">
+<meta name="twitter:description" content="Practical ways to run an ETIP witness — GitHub Actions, Cloudflare Worker, VPS, Termux, Raspberry Pi, ESP32.">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/icon-192.png">
+<link rel="manifest" href="/site.webmanifest">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "TechArticle",
+  "headline": "ETIP Witness Examples — How to Run a Witness",
+  "description": "Non-normative deployment examples for an ETIP witness: GitHub Actions, Cloudflare Worker, VPS, Android/Termux, Raspberry Pi and ESP32-class hardware.",
+  "url": "https://epistemic.center/examples",
+  "inLanguage": "en",
+  "isPartOf": { "@type": "WebSite", "url": "https://epistemic.center/", "name": "epistemic.center" },
+  "author": { "@type": "Person", "name": "Y. Chen", "url": "https://www.linkedin.com/in/yipingchensg/" }
+}
+</script>
+<style>
+    :root { --bg:#fff; --text:#111; --muted:#444; --code-bg:#f6f8fa; --border:#ddd; --accent:#0052cc; --ok:#1a7f37; --bad:#b42318; }
+    @media (prefers-color-scheme:dark){:root{--bg:#121212;--text:#e0e0e0;--muted:#a0a0a0;--code-bg:#1e1e1e;--border:#333;--accent:#4c9aff;--ok:#3fb950;--bad:#f85149;}}
+    body { font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif; line-height:1.7; margin:0 auto; max-width:920px; padding:40px; color:var(--text); background:var(--bg); }
+    h1,h2,h3 { line-height:1.3; } p { margin:14px 0; }
+    nav.sitebar { display:flex; gap:18px; flex-wrap:wrap; margin-bottom:28px; border-bottom:1px solid var(--border); padding-bottom:14px; }
+    nav.sitebar a { color:var(--accent); text-decoration:none; font-weight:600; }
+    nav.sitebar a.active { border-bottom:2px solid var(--accent); }
+    code { font-family:ui-monospace,SFMono-Regular,Consolas,monospace; font-size:0.9em; background:var(--code-bg); padding:1px 5px; border-radius:4px; }
+    pre { background:var(--code-bg); padding:14px; overflow-x:auto; border-radius:6px; border:1px solid var(--border); margin:14px 0; }
+    pre code { background:none; padding:0; }
+    .panel { background:var(--code-bg); border:1px solid var(--border); border-radius:8px; padding:18px 20px; margin:20px 0; }
+    .tag { font-size:12px; font-weight:600; padding:2px 8px; border-radius:10px; background:var(--border); color:var(--muted); }
+    .ok { color:var(--ok); font-weight:600; } .bad { color:var(--bad); font-weight:600; }
+    .row { margin:10px 0; } .muted { color:var(--muted); font-size:0.92rem; }
+    footer { margin-top:60px; padding-top:20px; border-top:1px solid var(--border); text-align:center; font-size:0.85rem; color:var(--muted); }
+    footer a { color:var(--accent); text-decoration:none; }
+    .warn { background:#fff5f5; border:1px solid #feb2b2; color:#9b2c2c; border-radius:6px; padding:14px 16px; font-size:0.9rem; }
+    @media (prefers-color-scheme:dark){ .warn{background:#2d1a1a;border-color:#63171b;color:#feb2b2;} }
+    .note { background:#f0f7ff; border:1px solid #b8daff; color:#1a365d; border-radius:6px; padding:14px 16px; font-size:0.92rem; margin:20px 0; }
+    @media (prefers-color-scheme:dark){ .note{background:#132338;border-color:#2c5282;color:#bee3f8;} }
+    table { border-collapse:collapse; width:100%; margin:18px 0; font-size:0.94rem; }
+    th,td { border:1px solid var(--border); padding:9px 11px; text-align:left; vertical-align:top; }
+    th { background:var(--code-bg); font-weight:600; }
+</style>
+</head>
+<body>
+<nav class="sitebar" aria-label="Site navigation">
+  <a href="index.html">Specification</a>
+  <a href="design.html">Design &amp; Rationale</a>
+  <a href="whitepapers/why-temporal-integrity-in-an-age-of-compute-abundance.html">Whitepaper</a>
+  <a href="examples.html" class="active">Witness Examples</a>
+  <a href="verify.html">Verify</a>
+</nav>
+
+<h1>ETIP Witness Examples <span class="tag">non-normative</span></h1>
+<p>This page catalogues <strong>ways to run an ETIP witness</strong>. It is not part of the
+specification. The specification defines <em>what</em> a witness must do; it deliberately does not care
+which machine does it. Everything below is one workable answer to the question
+&ldquo;where do I actually put this thing?&rdquo;</p>
+<p class="muted">If you are implementing a witness, read <a href="/">the specification</a> first.
+&sect;10.4 defines the interface, &sect;10.2 defines the three axes, and &sect;11.1 defines the
+resource floor. This page only helps you choose the box.</p>
+
+<div class="note">
+<strong>The property that matters more than the hardware.</strong> A witness is worth having because
+it is <em>independent</em> — different operator, different building, different power supply, different
+jurisdiction. Two witnesses on the same cloud account, run by the same team, are roughly one witness.
+Choosing hardware is the easy part; choosing an independent party is the point.
+</div>
+
+<h2 id="choosing">Choosing an option</h2>
+<p>Two questions decide this, and neither is about performance. ETIP adds no per-record cost that any
+of these machines would notice.</p>
+<ul>
+  <li><strong>Whose failure domain is it?</strong> If your Node and your witness die together, you
+      have not gained independence, only duplication.</li>
+  <li><strong>Who operates it?</strong> If it is still your team, on your account, it is a
+      convenience witness — useful for continuity, poor for dispute.</li>
+</ul>
+
+<table>
+<thead>
+<tr><th>Option</th><th>Independence</th><th>Good for</th><th>Real limitations</th></tr>
+</thead>
+<tbody>
+<tr>
+  <td><strong>GitHub Actions</strong></td>
+  <td>related &middot; cloud &middot; observational</td>
+  <td>A first witness at effectively zero cost. Free for public repos, scheduled, no server to patch.</td>
+  <td>Same account as your code. Runners are ephemeral and GitHub controls the clock. Fine as a continuity check, weak as a dispute witness.</td>
+</tr>
+<tr>
+  <td><strong>Cloudflare Worker</strong></td>
+  <td>related &middot; cloud &middot; observational</td>
+  <td>Cheap always-on HTTP endpoint with built-in TLS and a cron trigger. Low latency.</td>
+  <td>Usually the same provider you already trust. If your organisation is on Cloudflare, this is not an independent party.</td>
+</tr>
+<tr>
+  <td><strong>VPS, other provider</strong></td>
+  <td>unrelated &middot; cloud &middot; observational</td>
+  <td>Full control, predictable cost, distinct operator from your primary infrastructure.</td>
+  <td>You still own the account and the password. It is independent of your <em>building</em>, not of your <em>organisation</em>.</td>
+</tr>
+<tr>
+  <td><strong>Android phone, Termux</strong></td>
+  <td>unrelated &middot; mobile &middot; observational</td>
+  <td>A genuinely different power and network path. A spare handset is a real second device.</td>
+  <td>Battery and thermal management are your problem. Doze mode interrupts background tasks, and Android may throttle or kill a long-running process.</td>
+</tr>
+<tr>
+  <td><strong>Raspberry Pi / SBC</strong></td>
+  <td>unrelated &middot; sbc &middot; institutional</td>
+  <td>The reference shape for a low-cost independent witness. Runs a full Linux userland.</td>
+  <td>Needs a home, power, monitoring and an operator who will notice when it dies. Storage wears out.</td>
+</tr>
+<tr>
+  <td><strong>ESP32-class device</strong></td>
+  <td>unrelated &middot; embedded &middot; observational</td>
+  <td>Runs on a microcontroller, inside the spec's own resource floor (&sect;11.1). Sub-watt, can be solar powered.</td>
+  <td>You are writing firmware, not deploying software. Limited SRAM, no filesystem to rely on, awkward to update.</td>
+</tr>
+</tbody>
+</table>
+
+<h2 id="github-actions">1. GitHub Actions</h2>
+<p>The cheapest witness that exists. A scheduled workflow fetches your latest checkpoint, verifies the
+chain extension, and records a receipt as a build artifact or a commit.</p>
+<pre><code>name: etip-witness
+on:
+  schedule:
+    - cron: "17 3 * * *"   # daily, off-peak
+  workflow_dispatch:
+
+jobs:
+  witness:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fetch latest checkpoint
+        run: |
+          curl -fsS "${{ secrets.ETIP_NODE_URL }}/checkpoint/latest" -o cp.json
+      - name: Verify extension against previous observation
+        run: etip-verify extension --checkpoint cp.json --state .etip-witness-state.json
+      - name: Submit to witness
+        run: |
+          curl -fsS -X POST "${{ secrets.ETIP_WITNESS_URL }}/witness" \
+            -H 'content-type: application/json' --data @cp.json
+</code></pre>
+<p class="muted">Keep the previous observation in a committed state file or a cache key, otherwise each
+run starts blind and cannot detect a rollback. This is the &sect;10.12 continuity-memory requirement and
+it is the part people forget.</p>
+<div class="warn"><strong>What this does not buy you.</strong> It is your GitHub account, your secrets,
+and GitHub's clock. If an attacker controls your organisation, this witness is not an obstacle. Use it
+to detect accidents and quiet edits, not to survive a hostile operator.</div>
+
+<h2 id="cloudflare-worker">2. Cloudflare Worker</h2>
+<p>An always-on endpoint with TLS and a cron trigger, with no server to patch. A minimal witness is a
+handful of lines: verify the submitted signature, append the observation to durable storage, return a
+signed receipt.</p>
+<pre><code>export default {
+  async scheduled(event, env) {
+    const cp = await (await fetch(env.NODE_URL + "/checkpoint/latest")).json();
+    await env.ETIP_KV.put("observation:" + cp.covers_seq, JSON.stringify(cp));
+  },
+  async fetch(req, env) {
+    // POST /witness — verify operator signature, store, return signed receipt
+    if (new URL(req.url).pathname !== "/witness") return new Response("not found", { status: 404 });
+    const body = await req.json();
+    if (!(await verifyOperatorSignature(body, env))) {
+      return new Response("bad signature", { status: 400 });
+    }
+    await env.ETIP_KV.put("witnessed:" + body.covers_seq, JSON.stringify(body));
+    return Response.json(await issueReceipt(body, env));
+  }
+};</code></pre>
+<p class="muted">The receipt must be independently verifiable offline (&sect;10.11), so keep the signing
+key available to verifiers through a channel that does not depend on this Worker staying up.</p>
+<div class="warn"><strong>What this does not buy you.</strong> If your organisation already runs on
+Cloudflare, this is the same provider in the same failure domain. It is a continuity witness, not an
+independence witness.</div>
+
+<h2 id="vps">3. A VPS on a different provider</h2>
+<p>The simplest genuinely-separate cloud option: a small instance, a long-running process, a systemd
+unit, and a disk. Pick a provider and a region that differ from your primary infrastructure, and
+ideally an operator who is not you.</p>
+<pre><code># /etc/systemd/system/etip-witness.service
+[Unit]
+Description=ETIP Witness
+After=network-online.target
+
+[Service]
+ExecStart=/usr/local/bin/etip-witness serve --config /etc/etip/witness.toml
+Restart=always
+RestartSec=5
+User=etip
+StateDirectory=etip
+
+[Install]
+WantedBy=multi-user.target
+</code></pre>
+<p class="muted">The witness's signing key should live on the VPS and nowhere else. Back it up
+somewhere you control but the provider does not.</p>
+<div class="warn"><strong>What this does not buy you.</strong> It is independent of your building, not of
+your organisation. If the same team holds both root passwords, a dispute between them proves nothing to
+a third party.</div>
+
+<h2 id="termux">4. An Android phone running Termux</h2>
+<p>A spare handset is a genuinely different power path and network path, for the price of nothing.
+Install Termux, install your witness binary or a script, and keep it alive.</p>
+<pre><code>pkg update &amp;&amp; pkg install python openssl
+pip install etip-witness
+
+# keep Android from suspending the process
+termux-wake-lock
+
+# run under tmux so it survives the terminal closing
+tmux new -s etip
+etip-witness serve --config ~/witness.toml</code></pre>
+<p class="muted">Two things will bite you: Android Doze stops background work, and the battery will
+swell if the phone stays plugged in for years. Use a handset with a charge limit, or cycle it.</p>
+<h2 id="rpi">5. Raspberry Pi or single-board computer</h2>
+<p>The reference shape for a low-cost independent witness. A full Linux userland means you run the same
+software as on any server — no special port, no firmware.</p>
+<pre><code># on the Pi, once
+curl -fsSL https://…/install.sh | sh
+sudo systemctl enable --now etip-witness
+
+# prove it is alive before you trust it
+curl -fsS http://localhost:8080/witness/health
+</code></pre>
+<p class="muted">Put it on a UPS if the power is unreliable, and give someone a calendar reminder to
+check it. SD cards fail silently; a witness that died in March still looks healthy in a report written in
+December.</p>
+<div class="warn"><strong>What this does not buy you.</strong> Attention. The failure mode of cheap
+hardware is not compromise, it is abandonment — and an abandoned witness is indistinguishable from a
+working one until you need it.</div>
+
+<h2 id="esp32">6. ESP32-class device</h2>
+<p>The specification sets an explicit resource floor at &sect;11.1: the witness chain-extension check must
+stay within a few SHA-256 compressions and fit inside the roughly 320&nbsp;KiB of usable SRAM on an
+ESP32-class part. That is not an aspiration — it is a stated guarantee, and it means a microcontroller is
+a legitimate witness substrate rather than a novelty.</p>
+<pre><code>// sketch outline — one extension check per batch marker
+// 1. fetch the newest checkpoint over HTTPS
+// 2. hold previous tree_head (32 B), tree_size and covers_seq for this log_id
+// 3. verify the RFC 6962 consistency proof from prev_tree_head to the new tree_head
+// 4. compare; on mismatch, refuse and record the conflict
+// 5. sign the receipt with the device key and return it</code></pre>
+<p class="muted">A year of daily checkpoints is a fractional watt-second of compute — negligible next to
+what the radio already spends waking up. This is the option that makes a solar-powered, off-grid witness
+practical.</p>
+<div class="warn"><strong>What this does not buy you.</strong> Comfort. You are writing firmware, not
+deploying software: no filesystem to rely on, awkward field updates, and a device key that is hard to
+rotate without physical access. Treat it as a long-lived appliance, and plan the key ceremony before you
+box it up.</div>
+
+<h2 id="solar">7. The Solar Witness demonstrator</h2>
+<p>A concrete instance of option 6, built in Singapore: a Raspberry Pi with an SSD, a solar panel, a
+battery and a 5G modem, running as a witness entirely outside the grid and outside the operator's
+premises.</p>
+<p><strong>Its purpose is to answer one question, and only one:</strong> is the independence property
+actually affordable? The hardware costs less than a laptop, and it keeps no dependence on the operator's
+power, network or building. That is the claim it exists to make.</p>
+<div class="warn"><strong>What it is not.</strong> It is a demonstrator, not a production service. It
+does not show that anyone will keep operating such a box for five years, that cell coverage will hold, or
+that a battery survives a decade of cycling. Keeping a witness running is a commercial and operational
+problem, not a technical one. The demonstrator shows the hardware cost is low; it does not show that the
+ongoing commitment is affordable.</div>
+
+<h2 id="ecosystem">The ecosystem, and where epistemic.center sits</h2>
+<p>There is no central ETIP service. An organisation commits to whichever witnesses it chooses. A
+witness may be listed in any number of registries; none of them is canonical. Optionally, an anchor
+layer observes the population of witnesses over time. A verifier needs none of it — receipts are
+checked offline.</p>
+
+<figure class="diagram">
+<img src="diagram-ecosystem.svg"
+     alt="Diagram: an organisation Node commits its private history to several independent witnesses — a cloud service, an auditor's single-board computer, a continuous-integration job, a mobile phone, an ESP32-class device and an RFC 3161 timestamp authority. Witnesses may be listed in any number of registries, none canonical. An optional anchor layer observes the population of witnesses. A verifier checks receipts offline and needs neither a registry nor an anchor. epistemic.center appears as one witness among the others, not a required hub."
+     loading="lazy" style="max-width:100%;max-height:75vh;width:auto;height:auto;display:block;margin:0 auto;">
+</figure>
+
+<p class="muted">This page is served from Cloudflare, and that makes it a convenient place to start —
+but it is one witness in the list, not the list itself. You can run this protocol with no participation
+from this site at all.</p>
+
+<h2 id="channels">Publishing receipts where people already are</h2>
+<p>A witness holds a proof. That is a different job from <em>telling anyone the proof exists</em>. Most
+people will never open a witness endpoint, but many of them already read a chat channel or an inbox. So
+there is a second, optional layer: <strong>publish each receipt to places people already are</strong>.</p>
+
+<div class="note">
+<strong>This is delivery, not witnessing.</strong> A Telegram bot that posts your receipt is not a
+witness — it holds no state and signs nothing. If it disappears, your proofs are unaffected. Treat
+channels as <em>notifications and convenience mirrors</em>, and never as the evidence itself. The
+evidence is the signed receipt (&sect;10.11), which a recipient can verify offline regardless of how
+they heard about it.
+</div>
+
+<p>What makes a channel post useful is that it is <strong>hard to revise quietly</strong> relative to
+your own server — not that the channel is trustworthy:</p>
+
+<table>
+<thead><tr><th>Channel</th><th>What you post</th><th>Why it helps</th><th>What to keep in mind</th></tr></thead>
+<tbody>
+<tr>
+  <td><strong>RSS / Atom feed</strong></td>
+  <td>One item per checkpoint: <code>covers_seq</code>, <code>tree_size</code>, <code>tree_head</code>, witness names, receipt hash.</td>
+  <td>No account, no API key, no platform. Anyone can subscribe or archive it, and feeds are easy to mirror.</td>
+  <td>A feed is trivial to rewrite on your own server. It is only evidence if an <em>independent</em> party archives it.</td>
+</tr>
+<tr>
+  <td><strong>Telegram channel</strong></td>
+  <td>The daily checkpoint hash plus a link to the receipt.</td>
+  <td>Timestamped by a third party, subscribers get a push, and history is awkward to edit after the fact.</td>
+  <td>Message history can still be deleted by admins. Public channels are mirrorable; private ones are not.</td>
+</tr>
+<tr>
+  <td><strong>Telegram bot</strong></td>
+  <td>On demand: a user sends a <code>log_id</code>, bot returns the latest receipt.</td>
+  <td>Lets a journalist or auditor pull a proof without reading documentation.</td>
+  <td>Convenience only. The bot's answer is not more trustworthy than the receipt you verify yourself.</td>
+</tr>
+<tr>
+  <td><strong>WhatsApp channel</strong></td>
+  <td>Same daily hash as Telegram.</td>
+  <td>Reaches people who will never install anything else.</td>
+  <td>Closed platform, no public archive, hardest to verify independently. The weakest of the channel options.</td>
+</tr>
+<tr>
+  <td><strong>Slack / Teams</strong></td>
+  <td>A message in <code>#compliance-audit</code> when a checkpoint lands, with the receipt attached.</td>
+  <td>Puts the proof where the internal review already happens.</td>
+  <td>Entirely inside your organisation — useful for process, not for independence.</td>
+</tr>
+<tr>
+  <td><strong>X / Mastodon / Bluesky</strong></td>
+  <td>The hash, a short statement, and a link.</td>
+  <td>Public, timestamped, widely archived and copied. Good for a dispute you expect to be argued in public.</td>
+  <td>Ephemeral and noisy. Fine as a public record of "we said this on this date", poor as an archive.</td>
+</tr>
+<tr>
+  <td><strong>Email digest</strong></td>
+  <td>A daily or weekly message to named recipients with the checkpoint list.</td>
+  <td>Works with existing audit-trail retention, and lawyers already trust it.</td>
+  <td>Only as independent as the recipients' own mail retention.</td>
+</tr>
+<tr>
+  <td><strong>A git commit</strong></td>
+  <td>Commit the daily checkpoint to a repository you do not control alone.</td>
+  <td>Content-addressed, timestamped by the hosting platform, and diffable — the cheapest real anchor outside your own infrastructure.</td>
+  <td>Only meaningful if the repository and account are independent of the one producing the records.</td>
+</tr>
+</tbody>
+</table>
+
+<p>A minimal feed, if you want a starting point:</p>
+<pre><code>&lt;?xml version="1.0" encoding="UTF-8"?&gt;
+&lt;rss version="2.0"&gt;
+  &lt;channel&gt;
+    &lt;title&gt;ETIP checkpoints — my-log&lt;/title&gt;
+    &lt;link&gt;https://example.org/etip/&lt;/link&gt;
+    &lt;description&gt;Daily ETIP checkpoint commitments&lt;/description&gt;
+    &lt;item&gt;
+      &lt;title&gt;covers_seq 1000 — 3 witnesses&lt;/title&gt;
+      &lt;pubDate&gt;Sun, 01 Mar 2026 00:00:00 +0000&lt;/pubDate&gt;
+      &lt;guid isPermaLink="false"&gt;etip:my-log:1000:3f2a&lt;/guid&gt;
+      &lt;description&gt;tree_size 1000, tree_head 3f2a…c91d — witnessed by
+        Auditor A, Community CI, TSA Japan&lt;/description&gt;
+    &lt;/item&gt;
+  &lt;/channel&gt;
+&lt;/rss&gt;</code></pre>
+
+<div class="warn">
+<strong>Do not let a channel become the proof.</strong> The moment someone says <em>"it's on Telegram,
+so it must be true"</em>, the channel has become an authority the protocol deliberately does not have.
+Post the receipt, link to it, and make clear that verification happens against the signature — not
+against the post.
+</div>
+
+<h2 id="anchor-examples">What an anchor actually looks like</h2>
+<p>An anchor answers a question no single witness can: <em>what did the witness population look like at
+that moment, and who saw it?</em> It is one more ETIP checkpoint — same record types, same
+canonicalisation, same signatures — taken over a <strong>population of observations</strong> instead of
+over private records. No new cryptography is introduced.</p>
+
+<p>Concretely, an anchor commitment looks like this (&sect;10.14):</p>
+
+<pre><code>{
+  "spec": "ETIP-1.3.1",
+  "type": "anchor_checkpoint",
+  "epoch": 18492,
+  "witness_count": 127,
+  "registry_root": "hex",
+  "previous_registry_root": "hex-or-null",
+  "generated_at": "2026-03-01T00:00:00Z",
+  "anchor_key_id": "hex",
+  "operator_signature": "hex",
+  "witness_receipts": ["...same shape as a normal checkpoint..."]
+}</code></pre>
+
+<p class="muted">Read it as: <em>"at epoch 18492 I observed 127 witness entries whose descriptions hash
+to <code>registry_root</code>, and the previous epoch hashed to <code>previous_registry_root</code> — so
+you can prove I did not quietly delete one."</em> The <code>previous_*</code> field is what makes an
+anchor a chain rather than a snapshot.</p>
+
+<p>Six realistic ways this gets run. <strong>None of them is designated by the protocol</strong>, and
+several can coexist:</p>
+
+<table>
+<thead><tr><th>Anchor</th><th>What it observes</th><th>What it costs it</th><th>What it buys you</th></tr></thead>
+<tbody>
+<tr>
+  <td><strong>An auditor's anchor</strong></td>
+  <td>The set of witnesses it has itself chosen to deal with, across all its clients.</td>
+  <td>Near zero — one checkpoint per period over a list it already keeps.</td>
+  <td>Evidence that a witness the auditor relied on was in the population <em>at the time</em>, not added later.</td>
+</tr>
+<tr>
+  <td><strong>A consortium anchor</strong></td>
+  <td>A shared list of members' witnesses, published by the group.</td>
+  <td>One signing key and a publication habit.</td>
+  <td>An independent record of who was operating a witness during a dispute, held by nobody's single member.</td>
+</tr>
+<tr>
+  <td><strong>A busy registry anchoring its own list</strong></td>
+  <td>Its own directory contents (&sect;10.13).</td>
+  <td>Trivial — it already has the list.</td>
+  <td>The registry cannot silently rewrite its own history. This is the only way a registry is held to account without a governing body.</td>
+</tr>
+<tr>
+  <td><strong>A curious third party</strong></td>
+  <td>Whatever public witnesses it can see — a hobbyist watching the ecosystem.</td>
+  <td>One small machine.</td>
+  <td>An outside check that needs nobody's permission and that nobody can switch off.</td>
+</tr>
+<tr>
+  <td><strong>An exchange or platform</strong></td>
+  <td>The witnesses named by the counterparties it settles with.</td>
+  <td>An existing compliance function.</td>
+  <td>A cross-observation that is commercially motivated to be accurate.</td>
+</tr>
+<tr>
+  <td><strong>You, anchoring your own witnesses</strong></td>
+  <td>Only the witnesses you use, so you notice if one vanishes or changes keys.</td>
+  <td>Folding one more checkpoint into an existing job.</td>
+  <td>Operational monitoring, not independent evidence — you are observing your own choices.</td>
+</tr>
+</tbody>
+</table>
+
+<div class="note">
+<strong>What an anchor does and does not prove.</strong> It establishes that <em>a stated population of
+witness observations was committed to at a stated time, and that the commitment was itself observed by
+independent parties</em>. It does <strong>not</strong> establish that those witnesses are honest, that
+the population is complete, or that any particular log history is correct. It is an observation about
+observers — which is why it can never be a dependency of your proof.
+</div>
+
+<h3 id="witness-vs-anchor">Witness and anchor, side by side</h3>
+<table>
+<thead><tr><th></th><th>Witness</th><th>Anchor (&sect;10.14, optional)</th></tr></thead>
+<tbody>
+<tr>
+  <td><strong>What it observes</strong></td>
+  <td>Your log's signed tree heads.</td>
+  <td>The <em>population of witness observations</em> — how many witnesses existed, and what they had committed to.</td>
+</tr>
+<tr>
+  <td><strong>What it produces</strong></td>
+  <td>A signed receipt you hold and verify offline (&sect;10.11).</td>
+  <td>An epoch commitment over a set of observations.</td>
+</tr>
+<tr>
+  <td><strong>Does it touch your proof?</strong></td>
+  <td>Yes — it is the thing your proof cites.</td>
+  <td><strong>No.</strong> Anchors do not participate in receipt verification at all.</td>
+</tr>
+<tr>
+  <td><strong>How many may exist</strong></td>
+  <td>Several; you should use more than one.</td>
+  <td>Several, and none is authoritative. There is no anchor of anchors.</td>
+</tr>
+<tr>
+  <td><strong>If it stops</strong></td>
+  <td>You lose future coverage; every existing receipt still verifies.</td>
+  <td>Nothing in your proof breaks. You lose a cross-check on the witness population.</td>
+</tr>
+</tbody>
+</table>
+
+<h3 id="anchor-rules">The three rules that keep anchors from becoming a hierarchy</h3>
+<p>The anchor layer is where decentralisation is easiest to lose, so &sect;10.14 constrains it
+explicitly:</p>
+<ol>
+  <li><strong>No anchor is authoritative.</strong> Several may exist. A verifier treats them as
+      independent observations, never as a chain of command.</li>
+  <li><strong>Anchors do not participate in receipt verification.</strong> A receipt is valid or invalid
+      on its own (&sect;10.11). Delete every anchor and your proofs still verify.</li>
+  <li><strong>Recursion stops here.</strong> There is no anchor of anchors and no registry of registries.
+      One level of cross-observation already makes suppression expensive; more adds cost and latency
+      without adding a distinct trust domain.</li>
+</ol>
+
+<p class="muted">If the vocabulary is helpful: a <strong>witness</strong> makes your history externally
+observable; an <strong>anchor</strong> makes the <em>observers</em> observable. A log that never uses an
+anchor is still ETIP-Witnessed — the anchor layer is what a log adds when it wants its witness set
+itself to be beyond quiet revision.</p>
+
+<h2 id="combining">Combining options</h2>
+<p>One witness is a single point. The tiers in the specification (&sect;8.1&ndash;8.3) describe what you built, and the five levels
+(&sect;8.4) describe what an observer can actually check about it. They are not the same thing: a tier
+is a claim, a level is a finding. A defensible baseline for a dispute is
+usually <strong>three</strong> witnesses that differ on at least two axes, for example:</p>
+<table>
+<thead><tr><th>Witness</th><th>Tuple</th><th>Why it is there</th></tr></thead>
+<tbody>
+<tr><td>Your own Worker</td><td>related &middot; cloud &middot; observational</td><td>Fast detection of your own accidents.</td></tr>
+<tr><td>An auditor's Raspberry Pi</td><td>unrelated &middot; sbc &middot; institutional</td><td>A party with standing, in another building.</td></tr>
+<tr><td>A public archive or TSA</td><td>unrelated &middot; cloud &middot; legally timestamped</td><td>External time, outside everyone's control.</td></tr>
+</tbody>
+</table>
+<p class="muted">Nothing here is a recommendation to adopt all three on day one. Start with the cheapest
+one, and add the others at the point where somebody else starts relying on your history.</p>
+
+<h2 id="registry">What a witness registry could look like</h2>
+<p>A registry is a <strong>hosted, signed list of witness descriptions</strong>. It exists because
+discovery is useful and typing URLs is not. Per &sect;10.13 it is deliberately not an institution:
+no admission process, no membership, no accreditation, no appeal — because there is no body that could
+grant any of them. <strong>Anybody may publish one. Anybody may ignore every one of them.</strong></p>
+
+<p>The useful part is not the list. It is the <strong>export</strong>: you filter the list to the
+witnesses you actually want, and you generate a configuration file your node pins. Pin identities, do
+not count entries — a registry that lists a thousand nominal witnesses gains nothing against a policy
+that names the three parties you trust.</p>
+
+<p class="muted">The table below is a <strong>mock-up with example data</strong>, not a live registry. It
+illustrates the fields and the export flow. No keys shown here are real.</p>
+
+<div class="panel">
+  <h3 style="margin-top:0">Example registry &mdash; filter and export</h3>
+
+  <div class="row">
+    <label>Country
+      <select id="regCountry">
+        <option value="">any</option>
+        <option>SG</option><option>DE</option><option>US</option><option>JP</option><option>AU</option>
+      </select>
+    </label>
+    &nbsp;
+    <label>Substrate
+      <select id="regTech">
+        <option value="">any</option>
+        <option>cloud</option><option>sbc</option><option>mobile</option>
+        <option>embedded</option><option>ci</option>
+      </select>
+    </label>
+    &nbsp;
+    <label>Independence
+      <select id="regIndep">
+        <option value="">any</option>
+        <option>unrelated</option><option>related</option><option>self</option>
+      </select>
+    </label>
+    &nbsp;
+    <label>Status
+      <select id="regStatus">
+        <option value="">any</option>
+        <option>Reachable</option><option>Conformant</option><option>Alarm</option>
+      </select>
+    </label>
+  </div>
+
+  <div class="row"><span id="regCount" class="muted"></span></div>
+
+  <table id="regTable">
+    <thead>
+      <tr>
+        <th style="width:28px"></th>
+        <th>Witness</th>
+        <th>Country</th>
+        <th>Substrate</th>
+        <th>Independence</th>
+        <th>Status</th>
+        <th>Key ID (fingerprint)</th>
+      </tr>
+    </thead>
+    <tbody id="regBody"></tbody>
+  </table>
+
+  <div class="row">
+    <button id="regAll">Select all visible</button>
+    <button id="regNone">Clear</button>
+    <button id="regExport">Export node config</button>
+  </div>
+
+  <div id="regOut"></div>
+
+  <p class="muted" style="margin-bottom:0">Status values follow the &sect;10.13 vocabulary
+  (<em>Registered, Reachable, Responding, Conformant, Retired, Unreachable, Alarm</em>) and are
+  <strong>observations, not endorsements</strong> — none of them says a witness is honest or suitable
+  for your purpose.</p>
+</div>
+
+<p>Three things worth noticing in that mock-up:</p>
+<ul>
+  <li><strong>epistemic.center is one row</strong>, not the registry itself. It carries the same
+      fields as everyone else and can be de-selected.</li>
+  <li><strong>Location is country-level only.</strong> That is deliberate: a witness should not have to
+      publish a street address to be useful, and a country is enough to argue that a compromise
+      requires crossing a legal jurisdiction.</li>
+  <li><strong>The key ID is the identity.</strong> The display name and URL are conveniences. What your
+      node pins is the public key fingerprint — which is what survives a rename, a domain change, or a
+      host that quietly changes hands.</li>
+</ul>
+
+<footer>
+  <p>&copy; 2026 Y. Chen. Licensed under the <a href="https://www.apache.org/licenses/LICENSE-2.0">Apache License, Version 2.0</a>.</p>
+  <p>Epistemic Temporal Integrity Protocol &middot; <a href="index.html">Specification</a> &middot; <a href="design.html">Design &amp; Rationale</a> &middot; <a href="whitepapers/why-temporal-integrity-in-an-age-of-compute-abundance.html">Whitepaper</a> &middot; <a href="examples.html">Witness Examples</a> &middot; <a href="verify.html">Verify</a></p>
+  <p class="muted">This page is non-normative. Where it conflicts with the specification, the specification governs.</p>
+</footer>
+<script>
+(function () {
+  "use strict";
+
+  // Mock data. Keys are fake. Structure mirrors what a real registry entry would carry.
+  const WITNESSES = [
+    { id: "w-epistemic",  name: "epistemic.center",       country: "SG", tech: "cloud",    indep: "related",   status: "Conformant", key: "ed25519:9f2c41a7be03" },
+    { id: "w-auditorpi",  name: "Auditor A — Raspberry Pi", country: "SG", tech: "sbc",    indep: "unrelated", status: "Conformant", key: "ed25519:31d8c05e7a16" },
+    { id: "w-ghactions",  name: "Community CI job",        country: "US", tech: "ci",      indep: "unrelated", status: "Reachable",  key: "ed25519:c4b90e13f8d2" },
+    { id: "w-termux",     name: "Archive phone (Termux)",  country: "DE", tech: "mobile",  indep: "unrelated", status: "Reachable",  key: "ed25519:7ae2f4c1b095" },
+    { id: "w-esp32",      name: "Solar node, off-grid",    country: "AU", tech: "embedded", indep: "unrelated", status: "Reachable",  key: "ed25519:0b6d39a2e7c4" },
+    { id: "w-tsa",        name: "Timestamp authority",     country: "JP", tech: "cloud",    indep: "unrelated", status: "Conformant", key: "ed25519:aa17c8f5d340" },
+    { id: "w-internal",   name: "Own standby witness",     country: "SG", tech: "cloud",    indep: "self",      status: "Reachable",  key: "ed25519:5e0c7b98a216" },
+    { id: "w-dormant",    name: "Retired experiment",      country: "US", tech: "sbc",      indep: "unrelated", status: "Alarm",      key: "ed25519:db4410c9f37e" }
+  ];
+
+  const selected = new Set();
+  const $ = id => document.getElementById(id);
+
+  function visible() {
+    const c = $("regCountry").value, t = $("regTech").value,
+          i = $("regIndep").value, s = $("regStatus").value;
+    return WITNESSES.filter(w =>
+      (!c || w.country === c) && (!t || w.tech === t) &&
+      (!i || w.indep === i) && (!s || w.status === s));
+  }
+
+  function badge(status) {
+    const map = { Conformant: "ok", Reachable: "ok", Alarm: "bad" };
+    const cls = map[status] || "";
+    return '<span class="' + cls + '">' + status + "</span>";
+  }
+
+  function render() {
+    const rows = visible();
+    const body = $("regBody");
+    body.innerHTML = rows.map(w =>
+      '<tr>' +
+        '<td><input type="checkbox" data-id="' + w.id + '"' + (selected.has(w.id) ? " checked" : "") + "></td>" +
+        "<td>" + w.name + (w.id === "w-epistemic" ? ' <span class="tag">this site</span>' : "") + "</td>" +
+        "<td>" + w.country + "</td>" +
+        "<td>" + w.tech + "</td>" +
+        "<td>" + w.indep + "</td>" +
+        "<td>" + badge(w.status) + "</td>" +
+        '<td><code>' + w.key + "</code></td>" +
+      "</tr>").join("");
+
+    body.querySelectorAll('input[type=checkbox]').forEach(cb => {
+      cb.addEventListener("change", () => {
+        if (cb.checked) selected.add(cb.dataset.id); else selected.delete(cb.dataset.id);
+        $("regCount").textContent = selected.size + " selected of " + rows.length + " shown";
+      });
+    });
+
+    $("regCount").textContent = selected.size + " selected of " + rows.length + " shown";
+  }
+
+  function exportConfig() {
+    const chosen = WITNESSES.filter(w => selected.has(w.id));
+    if (!chosen.length) {
+      $("regOut").innerHTML =
+        '<p class="bad">Nothing selected. Tick the witnesses your node should pin.</p>';
+      return;
+    }
+    const cfg = {
+      spec: "ETIP-1.3.1",
+      note: "MOCK-UP. Generated from an example registry. Verify each key through a channel you trust before use.",
+      pin_identities: true,
+      witnesses: chosen.map(w => ({
+        name: w.name,
+        country: w.country,
+        substrate: w.tech,
+        independence: w.indep,
+        key_id: w.key
+      }))
+    };
+    const json = JSON.stringify(cfg, null, 2);
+    $("regOut").innerHTML =
+      "<p><strong>Exported config</strong> — " + chosen.length + " witness(es). This is what your node would pin:</p>" +
+      '<div class="hashout" style="white-space:pre">' + json.replace(/[&<>]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c])) + "</div>" +
+      '<p class="muted">A real export would be signed by the registry so you can tell which list it came from — but the trust still comes from the keys, not from the registry.</p>';
+  }
+
+  ["regCountry", "regTech", "regIndep", "regStatus"].forEach(id =>
+    $(id).addEventListener("change", render));
+
+  $("regAll").addEventListener("click", () => { visible().forEach(w => selected.add(w.id)); render(); });
+  $("regNone").addEventListener("click", () => { selected.clear(); render(); $("regOut").innerHTML = ""; });
+  $("regExport").addEventListener("click", exportConfig);
+
+  render();
+})();
+</script>
+</body>
+</html>
